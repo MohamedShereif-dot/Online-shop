@@ -1,61 +1,154 @@
-import React from 'react'
-import { createBrowserRouter, createHashRouter, RouterProvider } from 'react-router-dom'
-import Layout from './components/Layout/Layout'
-import Home from './components/Home/Home'
-import Products from './components/Products/Products'
-import Cart from './components/Cart/Cart'
-import Login from './components/Login/Login'
-import Register from './components/Register/Register'
-import NotFoundPage from './components/NotFoundPage/NotFoundPage'
-import Categories from './components/Categories/Categories'
-import Brands from './components/Brands/Brands'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import ProductDetails from './components/ProductDetails/ProductDetails'
-import "slick-carousel/slick/slick.css";
-import "slick-carousel/slick/slick-theme.css";
-import AuthContextProvider from './components/AuthContextProvider/AuthContextProvider'
-import ProtectedRoutes from './components/ProtectedRoutes/ProtectedRoutes'
-import CartContextProvider from './components/CartContextProvider/CartContextProvider'
-import { Toaster } from 'react-hot-toast'
-import Payment from './components/Payment/Payment'
-import WishList from './components/WishList/WishList'
-import WishListContext from './components/WishListContext/WishListContext'
-import AllOrders from './components/AllOrders/AllOrders'
+import React, { Suspense, lazy } from 'react';
+import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { Toaster } from 'react-hot-toast';
+import { Oval } from 'react-loader-spinner';
 
-let client = new QueryClient();
+import AuthContextProvider from './components/AuthContextProvider/AuthContextProvider';
+import CartContextProvider from './components/CartContextProvider/CartContextProvider';
+import ErrorBoundary from './components/ErrorBoundary/ErrorBoundary';
+import Home from './components/Home/Home';
+import Layout from './components/Layout/Layout';
+import ProtectedRoutes from './components/ProtectedRoutes/ProtectedRoutes';
+import WishListContextProvider from './components/WishListContext/WishListContext';
 
-export default function App() {
+const AllOrders = lazy(() => import('./components/AllOrders/AllOrders'));
+const Brands = lazy(() => import('./components/Brands/Brands'));
+const Cart = lazy(() => import('./components/Cart/Cart'));
+const Categories = lazy(() => import('./components/Categories/Categories'));
+const Login = lazy(() => import('./components/Login/Login'));
+const NotFoundPage = lazy(() => import('./components/NotFoundPage/NotFoundPage'));
+const Payment = lazy(() => import('./components/Payment/Payment'));
+const ProductDetails = lazy(() => import('./components/ProductDetails/ProductDetails'));
+const Products = lazy(() => import('./components/Products/Products'));
+const Register = lazy(() => import('./components/Register/Register'));
+const WishList = lazy(() => import('./components/WishList/WishList'));
 
-  const router = createBrowserRouter([
-    {path:"",element:<Layout />,children:[
-      {path:"",element:<ProtectedRoutes><Home /></ProtectedRoutes> },
-      {path:"products",element:<ProtectedRoutes><Products /></ProtectedRoutes> },
-      {path:"wishList",element:<ProtectedRoutes><WishList /></ProtectedRoutes> },
-      {path:"allorders",element:<ProtectedRoutes><AllOrders /></ProtectedRoutes> },
-      {path:"ProductDetails/:id",element:<ProtectedRoutes><ProductDetails /></ProtectedRoutes>},
-      {path:"cart",element:<ProtectedRoutes><Cart /></ProtectedRoutes> },
-      {path:"payment",element:<ProtectedRoutes><Payment /></ProtectedRoutes> },
-      {path:"login",element:<Login /> },
-      {path:"register",element:<Register /> },
-      {path:"categories",element:<ProtectedRoutes><Categories /></ProtectedRoutes> },
-      {path:"brands",element:<ProtectedRoutes><Brands /></ProtectedRoutes> },
-      {path:"*",element:<NotFoundPage /> }
-    ]}
-  ])
+const client = new QueryClient();
 
-  return <>
-      <QueryClientProvider client={client}>
-        
-        <AuthContextProvider>
-          <CartContextProvider>
-            <WishListContext>
-              <RouterProvider router={router} />
-              <Toaster />
-            </WishListContext>
-          </CartContextProvider>
-        </AuthContextProvider>
-        
-      </QueryClientProvider>
-  </>
+function PageFallback() {
+  return (
+    <div className="flex justify-center items-center min-h-[45vh]">
+      <Oval
+        height={44}
+        width={44}
+        color="#0aad0a"
+        secondaryColor="#bbf7d0"
+        strokeWidth={3}
+        strokeWidthSecondary={3}
+        visible={true}
+        ariaLabel="Loading page"
+      />
+    </div>
+  );
 }
 
+function withSuspense(element) {
+  return <Suspense fallback={<PageFallback />}>{element}</Suspense>;
+}
+
+export default function App() {
+  const router = createBrowserRouter([
+    {
+      path: '',
+      element: <Layout />,
+      children: [
+        { path: '', element: <Home /> },
+        { path: 'products', element: withSuspense(<Products />) },
+        { path: 'products/:id', element: withSuspense(<ProductDetails />) },
+        { path: 'ProductDetails/:id', element: withSuspense(<ProductDetails />) },
+        { path: 'categories', element: withSuspense(<Categories />) },
+        {
+          path: 'categories/:slug',
+          element: withSuspense(<Products filterType="category" />),
+        },
+        { path: 'brands', element: withSuspense(<Brands />) },
+        {
+          path: 'brands/:slug',
+          element: withSuspense(<Products filterType="brand" />),
+        },
+        {
+          path: 'wishlist',
+          element: withSuspense(
+            <ProtectedRoutes>
+              <WishList />
+            </ProtectedRoutes>
+          ),
+        },
+        {
+          path: 'wishList',
+          element: <Navigate to="/wishlist" replace />,
+        },
+        {
+          path: 'orders',
+          element: withSuspense(
+            <ProtectedRoutes>
+              <AllOrders />
+            </ProtectedRoutes>
+          ),
+        },
+        {
+          path: 'allorders',
+          element: withSuspense(
+            <ProtectedRoutes>
+              <AllOrders />
+            </ProtectedRoutes>
+          ),
+        },
+        {
+          path: 'cart',
+          element: withSuspense(
+            <ProtectedRoutes>
+              <Cart />
+            </ProtectedRoutes>
+          ),
+        },
+        {
+          path: 'payment',
+          element: withSuspense(
+            <ProtectedRoutes>
+              <Payment />
+            </ProtectedRoutes>
+          ),
+        },
+        { path: 'login', element: withSuspense(<Login />) },
+        { path: 'register', element: withSuspense(<Register />) },
+        { path: '*', element: withSuspense(<NotFoundPage />) },
+      ],
+    },
+  ]);
+
+  return (
+    <ErrorBoundary>
+      <QueryClientProvider client={client}>
+        <AuthContextProvider>
+          <CartContextProvider>
+            <WishListContextProvider>
+              <RouterProvider router={router} />
+              <Toaster
+                position="top-center"
+                toastOptions={{
+                  duration: 2800,
+                  style: {
+                    borderRadius: '12px',
+                    background: '#0f172a',
+                    color: '#f8fafc',
+                    fontSize: '14px',
+                    fontWeight: 500,
+                    padding: '10px 16px',
+                  },
+                  success: {
+                    iconTheme: {
+                      primary: '#0aad0a',
+                      secondary: '#ffffff',
+                    },
+                  },
+                }}
+              />
+            </WishListContextProvider>
+          </CartContextProvider>
+        </AuthContextProvider>
+      </QueryClientProvider>
+    </ErrorBoundary>
+  );
+}

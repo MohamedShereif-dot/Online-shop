@@ -1,133 +1,266 @@
-import React, { useState, useEffect, useContext } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import logo from '../../assets/logo.svg';
-import { AuthContext } from '../AuthContextProvider/AuthContextProvider';
-import { cartContext } from '../CartContextProvider/CartContextProvider';
+import { APP_CONFIG } from '../../constants/api';
+import { getUserIdFromToken } from '../../constants/jwt';
+import { AuthContext } from '../../context/AuthContext';
+import { CartContext } from '../../context/CartContext';
+import { WishListContext } from '../../context/WishListContext';
 
-export default function Navbar() {
-  let {numOfProducts} = useContext(cartContext)
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
-  const { userToken, setUserToken } = useContext(AuthContext);
-  const location = useLocation();
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    const handleResize = () => {
-      setIsMobile(window.innerWidth < 768);
-      if (window.innerWidth >= 768) {
-        setIsMenuOpen(false);
-      }
-    };
-
-    handleResize();
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
-  const toggleMenu = () => {
-    setIsMenuOpen(!isMenuOpen);
-  };
-
-  const isActive = (path) => {
-    return location.pathname === path;
-  };
-
-  function logOut() {
-    setUserToken(null);
-    localStorage.removeItem('userToken');
-    navigate('/login');
-  }
-
-  const NavLink = ({ to, children }) => (
-    <Link 
+function NavLinkItem({ to, isActive, children }) {
+  return (
+    <Link
       to={to}
-      className={`block py-2 px-3 rounded transition-colors ${
-        isActive(to)
-          ? 'text-white bg-green-600 md:bg-transparent md:text-green-600 md:dark:text-green-500'
-          : 'text-gray-900 hover:bg-gray-100 md:hover:bg-transparent md:hover:text-green-600 dark:text-white md:dark:hover:text-green-500 dark:hover:bg-gray-700 dark:hover:text-white md:dark:hover:bg-transparent'
+      className={`block px-3 py-2 rounded-lg text-sm font-semibold transition-all duration-200 ${
+        isActive
+          ? 'text-[#088f08] bg-emerald-50 md:bg-emerald-50/90'
+          : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
       }`}
     >
       {children}
     </Link>
   );
+}
+
+export default function Navbar() {
+  const { numOfProducts, resetCartState } = useContext(CartContext);
+  const { wishList } = useContext(WishListContext);
+  const { userToken, setUserToken } = useContext(AuthContext);
+
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    setIsMenuOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 8);
+    };
+
+    const handleResize = () => {
+      if (window.innerWidth >= 768) {
+        setIsMenuOpen(false);
+      }
+    };
+
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('resize', handleResize);
+
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, []);
+
+  const isActive = (path) => {
+    if (path === '/') return location.pathname === '/';
+    if (path === '/orders') {
+      return (
+        location.pathname === '/orders' ||
+        location.pathname === '/allorders'
+      );
+    }
+    return location.pathname === path || location.pathname.startsWith(`${path}/`);
+  };
+
+  function logOut() {
+    const userId = getUserIdFromToken(userToken);
+    localStorage.removeItem(APP_CONFIG.TOKEN_KEY);
+    localStorage.removeItem(APP_CONFIG.CART_STORAGE_KEY);
+    if (userId) {
+      localStorage.removeItem(APP_CONFIG.ORDERS_STORAGE_KEY(userId));
+    }
+    setUserToken(null);
+    resetCartState();
+    navigate('/');
+  }
 
   return (
-    <nav className="bg-neutral-200 border-gray-200 dark:bg-gray-900 py-3 fixed w-full z-[1000] top-0">
-      <div className="max-w-screen-xl flex flex-wrap items-center justify-between mx-auto p-4">
-        <Link to="/" className="flex items-center space-x-3 rtl:space-x-reverse">
-          <img src={logo} className="h-8" alt="e-commerce Logo" />
-        </Link>
+    <nav
+      className={`fixed top-0 inset-x-0 z-50 transition-all duration-200 bg-white/95 backdrop-blur-md border-b ${
+        isScrolled ? 'border-slate-200 shadow-sm' : 'border-slate-200/70'
+      }`}
+    >
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-16">
+          <Link to="/" className="flex items-center shrink-0">
+            <img src={logo} className="h-7 sm:h-8 w-auto" alt="FreshCart" />
+          </Link>
 
-        <button 
-          onClick={toggleMenu}
-          type="button" 
-          className="inline-flex items-center p-2 w-10 h-10 justify-center text-sm text-gray-500 rounded-lg md:hidden hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-200 dark:text-gray-400 dark:hover:bg-gray-700 dark:focus:ring-gray-600" 
-          aria-controls="navbar-default" 
-          aria-expanded={isMenuOpen}
-        >
-          <span className="sr-only">Open main menu</span>
-          <svg 
-            className="w-5 h-5" 
-            aria-hidden="true" 
-            xmlns="http://www.w3.org/2000/svg" 
-            fill="none" 
-            viewBox="0 0 17 14"
-          >
-            <path 
-              stroke="currentColor" 
-              strokeLinecap="round" 
-              strokeLinejoin="round" 
-              strokeWidth="2" 
-              d="M1 1h15M1 7h15M1 13h15"
-            />
-          </svg>
-        </button>
-
-        <div 
-          className={`w-full md:block md:w-auto transition-all duration-300 ease-in-out ${
-            isMobile ? 'overflow-hidden' : ''
-          } ${
-            isMenuOpen ? 'max-h-[500px]' : 'max-h-0 md:max-h-[none]'
-          }`}
-          id="navbar-default"
-        >
-          <div className="flex flex-col md:flex-row md:items-center md:space-x-8 rtl:space-x-reverse pb-4 md:pb-0 md:justify-between w-[100%]">
+          <ul className="hidden md:flex items-center gap-1">
+            <li>
+              <NavLinkItem to="/" isActive={isActive('/')}>
+                Home
+              </NavLinkItem>
+            </li>
+            <li>
+              <NavLinkItem to="/products" isActive={isActive('/products')}>
+                Products
+              </NavLinkItem>
+            </li>
+            <li>
+              <NavLinkItem to="/categories" isActive={isActive('/categories')}>
+                Categories
+              </NavLinkItem>
+            </li>
+            <li>
+              <NavLinkItem to="/brands" isActive={isActive('/brands')}>
+                Brands
+              </NavLinkItem>
+            </li>
             {userToken ? (
-              <ul className="font-medium flex flex-col p-4 md:p-0 mt-4 rounded-lg md:flex-row md:space-x-4 rtl:space-x-reverse md:mt-0 md:border-0 dark:bg-gray-800 md:dark:bg-gray-900 dark:border-gray-700">
-                <li><NavLink to="/">Home</NavLink></li>
-                <li><NavLink to="/cart">Cart</NavLink></li>
-                <li><NavLink to="/wishList">Wish List</NavLink></li>
-                <li><NavLink to="/products">Products</NavLink></li>
-                <li><NavLink to="/categories">Categories</NavLink></li>
-                <li><NavLink to="/brands">Brands</NavLink></li>
-              </ul>
+              <li>
+                <NavLinkItem to="/orders" isActive={isActive('/orders')}>
+                  Orders
+                </NavLinkItem>
+              </li>
             ) : null}
+          </ul>
 
-            {!userToken ? (
-              <ul className="font-medium flex flex-col p-4 md:p-0 mt-4 rounded-lg md:flex-row md:space-x-8 rtl:space-x-reverse md:mt-0 md:border-0 dark:bg-gray-800 md:dark:bg-gray-900 dark:border-gray-700">
-                <li><NavLink to="/login">Login</NavLink></li>
-                <li><NavLink to="/register">Register</NavLink></li>
-              </ul>
-            ) : null}
-            
+          <div className="flex items-center gap-2 sm:gap-3">
             {userToken ? (
-              <ul className="font-medium flex flex-col p-4 md:p-0 mt-4 rounded-lg md:flex-row md:space-x-8 rtl:space-x-reverse md:mt-0 md:border-0 dark:bg-gray-800 md:dark:bg-gray-900 dark:border-gray-700">
-                <li>
-                  <div><i className="fa-solid fa-cart-shopping text-neutral-600 relative text-2xl "><span className=' text-[12px] text-white absolute top-[-40%] end-[-50%] p-1 px-2 bg-green-600 rounded-sm'>{numOfProducts}</span></i> </div>
+              <>
+                <Link
+                  to="/wishlist"
+                  aria-label="Wishlist"
+                  className={`relative inline-flex items-center justify-center w-10 h-10 rounded-xl border transition-all duration-200 ${
+                    isActive('/wishlist')
+                      ? 'bg-rose-50 border-rose-200 text-rose-600'
+                      : 'bg-slate-50 border-slate-200/80 text-slate-600 hover:text-rose-500 hover:border-rose-200 hover:bg-rose-50/50'
+                  }`}
+                >
+                  <i
+                    className={`${
+                      wishList?.length > 0 ? 'fa-solid text-rose-500' : 'fa-regular'
+                    } fa-heart text-base`}
+                  ></i>
+                  {wishList?.length > 0 ? (
+                    <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1.5 flex items-center justify-center text-[11px] font-bold text-white bg-rose-500 rounded-full ring-2 ring-white tabular-nums">
+                      {wishList.length}
+                    </span>
+                  ) : null}
+                </Link>
 
-                </li>
-                <li>
-                  <button 
-                    onClick={logOut}
-                    className="block py-2 px-3 text-gray-900 rounded hover:bg-gray-100 md:hover:bg-transparent md:hover:text-green-600 md:p-0 dark:text-white md:dark:hover:text-green-500 dark:hover:bg-gray-700 dark:hover:text-white md:dark:hover:bg-transparent"
-                  >
-                    Logout
-                  </button>
-                </li>
-              </ul>
-            ) : null}
+                <Link
+                  to="/cart"
+                  aria-label="Shopping Cart"
+                  className={`relative inline-flex items-center justify-center w-10 h-10 rounded-xl border transition-all duration-200 ${
+                    isActive('/cart')
+                      ? 'bg-emerald-50 border-emerald-200 text-[#088f08]'
+                      : 'bg-slate-50 border-slate-200/80 text-slate-700 hover:text-[#0aad0a] hover:border-emerald-200 hover:bg-emerald-50/50'
+                  }`}
+                >
+                  <i className="fa-solid fa-cart-shopping text-base"></i>
+                  <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1.5 flex items-center justify-center text-[11px] font-bold text-white bg-[#0aad0a] rounded-full ring-2 ring-white tabular-nums">
+                    {numOfProducts || 0}
+                  </span>
+                </Link>
+
+                <button
+                  type="button"
+                  onClick={logOut}
+                  className="hidden md:inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition-all duration-200"
+                >
+                  <i className="fa-solid fa-right-from-bracket text-xs"></i>
+                  <span>Logout</span>
+                </button>
+              </>
+            ) : (
+              <div className="hidden md:flex items-center gap-2">
+                <Link
+                  to="/login"
+                  className={`px-4 py-2 rounded-xl text-sm font-semibold transition-colors ${
+                    isActive('/login')
+                      ? 'text-[#088f08] bg-emerald-50'
+                      : 'text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  Sign In
+                </Link>
+                <Link
+                  to="/register"
+                  className="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-[#0aad0a] hover:bg-[#088f08] shadow-xs transition-colors"
+                >
+                  Create Account
+                </Link>
+              </div>
+            )}
+
+            <button
+              onClick={() => setIsMenuOpen((prev) => !prev)}
+              type="button"
+              className="inline-flex md:hidden items-center justify-center w-10 h-10 rounded-xl text-slate-600 bg-slate-50 border border-slate-200/80 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+              aria-controls="mobile-menu"
+              aria-expanded={isMenuOpen}
+            >
+              <span className="sr-only">Toggle navigation menu</span>
+              <i className={`fa-solid ${isMenuOpen ? 'fa-xmark' : 'fa-bars'} text-base`}></i>
+            </button>
           </div>
+        </div>
+      </div>
+
+      <div
+        id="mobile-menu"
+        hidden={!isMenuOpen}
+        aria-hidden={!isMenuOpen}
+        className="md:hidden border-t border-slate-100 bg-white"
+      >
+        <div className="px-4 py-3 space-y-1">
+          <NavLinkItem to="/" isActive={isActive('/')}>
+            Home
+          </NavLinkItem>
+          <NavLinkItem to="/products" isActive={isActive('/products')}>
+            Products
+          </NavLinkItem>
+          <NavLinkItem to="/categories" isActive={isActive('/categories')}>
+            Categories
+          </NavLinkItem>
+          <NavLinkItem to="/brands" isActive={isActive('/brands')}>
+            Brands
+          </NavLinkItem>
+
+          {userToken ? (
+            <>
+              <NavLinkItem to="/wishlist" isActive={isActive('/wishlist')}>
+                Wishlist
+              </NavLinkItem>
+              <NavLinkItem to="/cart" isActive={isActive('/cart')}>
+                Shopping Cart
+              </NavLinkItem>
+              <NavLinkItem to="/orders" isActive={isActive('/orders')}>
+                My Orders
+              </NavLinkItem>
+              <div className="pt-2 mt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={logOut}
+                  className="w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm font-semibold text-rose-600 hover:bg-rose-50 transition-colors"
+                >
+                  <i className="fa-solid fa-right-from-bracket text-xs"></i>
+                  <span>Logout</span>
+                </button>
+              </div>
+            </>
+          ) : (
+            <div className="flex flex-col gap-2 pt-2 mt-2 border-t border-slate-100">
+              <NavLinkItem to="/login" isActive={isActive('/login')}>
+                Sign In
+              </NavLinkItem>
+              <Link
+                to="/register"
+                className="block text-center px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-[#0aad0a] hover:bg-[#088f08] transition-colors"
+              >
+                Create Account
+              </Link>
+            </div>
+          )}
         </div>
       </div>
     </nav>

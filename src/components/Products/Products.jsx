@@ -1,13 +1,18 @@
-import React,{useEffect,useState} from 'react'
-import Style from './Products.module.css'
-import DisplayProducts from '../DisplayProducts/DisplayProducts'
+import React from 'react';
+import { useParams } from 'react-router-dom';
+import DisplayProducts from '../DisplayProducts/DisplayProducts';
 
-export default function Products() {
+export default function Products({ filterType = null }) {
+  const { slug } = useParams();
+
   return (
-    <>
-    <div className='grid grid-cols-1 gap-5 overflow-hidden'>
-        <DisplayProducts/>
+    <div className="space-y-8">
+      <DisplayProducts
+        filterType={filterType}
+        filterSlug={slug || null}
+        heading="All Products"
+        subheading="Explore our complete catalog with instant search and filtering"
+      />
     </div>
-    </>
-  )
+  );
 }

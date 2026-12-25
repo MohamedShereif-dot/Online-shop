@@ -1,1 +1,69 @@
 @import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --color-brand: #0aad0a;
+  --color-brand-hover: #088f08;
+  --color-brand-soft: #ecfdf3;
+  --color-ink: #21313c;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: #f8fafc;
+    color: #0f172a;
+    overflow-x: hidden;
+  }
+
+  button:not(:disabled),
+  a[href] {
+    cursor: pointer;
+  }
+}
+
+/* Custom Slick Carousel refinements */
+.slick-dots {
+  bottom: 14px;
+}
+
+.slick-dots li {
+  margin: 0 3px;
+  width: auto;
+  height: auto;
+}
+
+.slick-dots li button {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border-radius: 9999px;
+  background: rgba(15, 23, 42, 0.22);
+  transition: all 0.25s ease;
+}
+
+.slick-dots li button::before {
+  display: none;
+}
+
+.slick-dots li.slick-active button {
+  width: 22px;
+  background: #0aad0a;
+}
+
+.category-slider .slick-dots {
+  position: static;
+  margin-top: 16px;
+}
+
+.category-slider .slick-list {
+  margin: 0 -8px;
+}
+
+.category-slider .slick-slide > div {
+  padding: 0 8px;
+}

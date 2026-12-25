@@ -4,6 +4,8 @@
  */
 
 const API_BASE_URL = 'https://ecommerce.routemisr.com/api/v1';
+const APP_ORIGIN =
+  typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5173';
 
 export const API_ENDPOINTS = {
   // Authentication
@@ -26,7 +28,9 @@ export const API_ENDPOINTS = {
 
   // Orders
   ORDERS: (cartId) => `${API_BASE_URL}/orders/${cartId}`,
-  CHECKOUT_SESSION: (cartId) => `${API_BASE_URL}/orders/checkout-session/${cartId}?url=http://localhost:5173`,
+  USER_ORDERS: (userId) => `${API_BASE_URL}/orders/user/${userId}`,
+  CHECKOUT_SESSION: (cartId) =>
+    `${API_BASE_URL}/orders/checkout-session/${cartId}?url=${APP_ORIGIN}`,
 
   // Wishlist
   WISHLIST: `${API_BASE_URL}/wishlist`,
@@ -34,7 +38,8 @@ export const API_ENDPOINTS = {
 };
 
 export const APP_CONFIG = {
-  REDIRECT_URL: 'http://localhost:5173',
+  REDIRECT_URL: APP_ORIGIN,
   TOKEN_KEY: 'userToken',
   CART_STORAGE_KEY: 'cartItems',
+  ORDERS_STORAGE_KEY: (userId) => `orders_${userId || 'guest'}`,
 };

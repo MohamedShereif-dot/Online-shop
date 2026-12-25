@@ -1,103 +1,154 @@
-import React,{createContext, useContext, useEffect,useState} from 'react'
-import style from './CartContextProvider.module.css'
-import axios from 'axios';
-import { AuthContext } from '../AuthContextProvider/AuthContextProvider';
+import React, { useCallback, useContext, useEffect, useState } from 'react';
 import { API_ENDPOINTS, APP_CONFIG } from '../../constants/api';
+import apiClient from '../../constants/httpClient';
+import { AuthContext } from '../../context/AuthContext';
+import { CartContext } from '../../context/CartContext';
 
-export let cartContext=createContext();
+export default function CartContextProvider({ children }) {
+  const { userToken } = useContext(AuthContext);
 
-export default function CartContextProvider({children}) {
-  const {userToken}=useContext(AuthContext);
+  const [cartId, setCartId] = useState(null);
+  const [products, setProducts] = useState([]);
+  const [numOfProducts, setNumOfProducts] = useState(0);
+  const [totalPrice, setTotalPrice] = useState(0);
+  const [isCartLoading, setIsCartLoading] = useState(false);
 
-  const [cartId,setCartId] = useState(null)
-  const [cartOwner,setCartOwner] = useState(null)
-  const [products,setProducts] = useState({})
-  const [numOfProducts,setNumOfProducts] = useState(0)
-  const [totalPrice,setTotalPrice] = useState(0)
+  const getToken = useCallback(
+    () => userToken || localStorage.getItem(APP_CONFIG.TOKEN_KEY),
+    [userToken]
+  );
 
-  async function addToCart(productId){
-    return axios.post(API_ENDPOINTS.CART, {productId}, {
-      headers: { token: userToken }
-    }).then((res) => {
-      if(res.data.status === "success"){
-        setNumOfProducts(res.data.numOfCartItems);
-        return true
-      } else {
-        return false
+  const resetCartState = useCallback(() => {
+    setCartId(null);
+    setProducts([]);
+    setNumOfProducts(0);
+    setTotalPrice(0);
+  }, []);
+
+  const getCart = useCallback(async () => {
+    const token = getToken();
+    if (!token) {
+      resetCartState();
+      return null;
+    }
+
+    setIsCartLoading(true);
+    try {
+      const res = await apiClient.get(API_ENDPOINTS.CART);
+      if (res?.data?.data) {
+        const nextProducts = res.data.data.products || [];
+        setProducts(nextProducts);
+        setNumOfProducts(res.data.numOfCartItems || 0);
+        setTotalPrice(res.data.data.totalCartPrice || 0);
+        setCartId(nextProducts.length > 0 ? res.data.data._id || null : null);
       }
-    }).catch(() => {
-      return false
-    })
-  }
-
-  async function getCart(){
-    return axios.get(API_ENDPOINTS.CART, {
-      headers: { token: userToken }
-    }).then((res) => {
-      if(res){
-        setProducts(res.data.data.products);
-        setNumOfProducts(res.data.numOfCartItems);
-        setTotalPrice(res.data.data.totalCartPrice);     
-        setCartId(res.data.data._id);
-        setCartOwner(res.data.data.cartOwner);
+      return res.data;
+    } catch (error) {
+      if (error?.response?.status === 404 || error?.response?.status === 401) {
+        resetCartState();
       }
-    }).catch(() => {
-      // Handle cart fetch error silently
-    })
-  }
+      return null;
+    } finally {
+      setIsCartLoading(false);
+    }
+  }, [getToken, resetCartState]);
 
-  async function deleteCartItem(productId){
-    return await axios.delete(API_ENDPOINTS.CART_ITEM(productId), {
-      headers: { token: userToken }
-    }).then((res) => {
-      if(res.data.status === "success"){
-        setProducts(res.data.data.products);
-        setNumOfProducts(res.data.numOfCartItems);
-        setTotalPrice(res.data.data.totalCartPrice);   
+  useEffect(() => {
+    if (userToken) {
+      getCart();
+    } else {
+      resetCartState();
+    }
+  }, [userToken, getCart, resetCartState]);
+
+  async function addToCart(productId) {
+    if (!getToken()) return false;
+
+    try {
+      const res = await apiClient.post(API_ENDPOINTS.CART, { productId });
+      if (res.data.status === 'success') {
+        setNumOfProducts(res.data.numOfCartItems || 0);
+        await getCart();
         return true;
-      } else {
-        return false;
       }
-    }).catch(() => {
       return false;
-    })
+    } catch {
+      return false;
+    }
   }
 
-  async function updateCartItemQuantity(productId, count){
-    return await axios.put(API_ENDPOINTS.CART_ITEM(productId), {count}, {
-      headers: { token: userToken }
-    }).then((res) => {
-      if(res.data.status === "success"){
-        setProducts(res.data.data.products);
-        setNumOfProducts(res.data.numOfCartItems);
-        setTotalPrice(res.data.data.totalCartPrice);   
+  async function deleteCartItem(productId) {
+    if (!getToken()) return false;
+
+    try {
+      const res = await apiClient.delete(API_ENDPOINTS.CART_ITEM(productId));
+      if (res.data.status === 'success') {
+        const nextProducts = res.data.data.products || [];
+        setProducts(nextProducts);
+        setNumOfProducts(res.data.numOfCartItems || 0);
+        setTotalPrice(res.data.data.totalCartPrice || 0);
+        setCartId(nextProducts.length > 0 ? res.data.data._id || null : null);
         return true;
-      } else {
-        return false;
       }
-    }).catch(() => {
       return false;
-    })
+    } catch {
+      return false;
+    }
   }
 
-  async function clearCartItems(){
-    return await axios.delete(API_ENDPOINTS.CART, {
-      headers: { token: userToken }
-    }).then((res) => {
-      if(res.data.message === "success"){
-        setProducts([]);
-        setNumOfProducts(0);
-        setTotalPrice(0);   
+  async function updateCartItemQuantity(productId, count) {
+    if (!getToken()) return false;
+
+    try {
+      const res = await apiClient.put(API_ENDPOINTS.CART_ITEM(productId), {
+        count,
+      });
+      if (res.data.status === 'success') {
+        const nextProducts = res.data.data.products || [];
+        setProducts(nextProducts);
+        setNumOfProducts(res.data.numOfCartItems || 0);
+        setTotalPrice(res.data.data.totalCartPrice || 0);
+        setCartId(nextProducts.length > 0 ? res.data.data._id || null : null);
         return true;
-      } else {
-        return false;
       }
-    }).catch(() => {
       return false;
-    })
+    } catch {
+      return false;
+    }
   }
 
-  return <cartContext.Provider value={{addToCart,getCart,products,numOfProducts,totalPrice,cartId,deleteCartItem,updateCartItemQuantity,clearCartItems ,setNumOfProducts,cartOwner,setCartOwner}} >
-    {children}
-  </cartContext.Provider>
+  async function clearCartItems() {
+    if (!getToken()) return false;
+
+    try {
+      const res = await apiClient.delete(API_ENDPOINTS.CART);
+      if (res.data.message === 'success') {
+        resetCartState();
+        return true;
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  }
+
+  return (
+    <CartContext.Provider
+      value={{
+        addToCart,
+        getCart,
+        resetCartState,
+        products,
+        numOfProducts,
+        totalPrice,
+        cartId,
+        isCartLoading,
+        deleteCartItem,
+        updateCartItemQuantity,
+        clearCartItems,
+      }}
+    >
+      {children}
+    </CartContext.Provider>
+  );
 }

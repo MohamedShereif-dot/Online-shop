@@ -1,15 +1,16 @@
-import React,{useEffect,useState} from 'react'
-import Style from './Layout.module.css'
-import Navbar from '../Navbar/Navbar'
-import { Outlet } from 'react-router-dom'
+import React from 'react';
+import { Outlet } from 'react-router-dom';
+import Footer from '../Footer/Footer';
+import Navbar from '../Navbar/Navbar';
 
 export default function Layout() {
   return (
-    <>
-      <Navbar/>
-      <div className="contianer mt-[100px] flex items-center justify-between sm:max-w-xl md:max-w-2xl lg:max-w-5xl 2xl:max-w-7xl mx-auto">
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+      <Navbar />
+      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-16">
         <Outlet />
-      </div>
-    </>
-  )
+      </main>
+      <Footer />
+    </div>
+  );
 }
